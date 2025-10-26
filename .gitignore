@@ -1,0 +1,23 @@
+# TensorBoard logs
+logs/
+
+# MNIST data
+MNIST_data/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo

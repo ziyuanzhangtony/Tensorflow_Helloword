@@ -96,16 +96,40 @@ cross_entropy = tf.reduce_mean(-tf.reduce_sum(y_ * tf.math.log(y), axis=[1]))
 correct_prediction = tf.equal(tf.argmax(y, 1), tf.argmax(y_, 1))
 accuracy = tf.reduce_mean(tf.cast(correct_prediction, tf.float32), name='accuracy')
 
+# Add TensorBoard summaries
+tf.compat.v1.summary.scalar('loss', cross_entropy)
+tf.compat.v1.summary.scalar('accuracy', accuracy)
+tf.compat.v1.summary.histogram('weights_conv1', W_conv1)
+tf.compat.v1.summary.histogram('weights_conv2', W_conv2)
+tf.compat.v1.summary.histogram('weights_fc1', W_fc1)
+tf.compat.v1.summary.histogram('weights_fc2', W_fc2)
+merged_summary = tf.compat.v1.summary.merge_all()
+
 # optimizer
 train_step = tf.compat.v1.train.AdamOptimizer(1e-4).minimize(cross_entropy)
 
 # Training steps
 with tf.compat.v1.Session() as sess:
+  # Create TensorBoard writer
+  writer = tf.compat.v1.summary.FileWriter('./logs', sess.graph)
+
   sess.run(tf.compat.v1.global_variables_initializer())
-  max_steps = 10000
+  max_steps = 2000  # Reduced for faster demo
   for step in range(max_steps):
     batch_xs, batch_ys = mnist.train.next_batch(50)
-    if (step % 100) == 0:
-      print(step, sess.run(accuracy, feed_dict={x: mnist.test.images, y_: mnist.test.labels}))
+
+    # Run training and collect summaries every 10 steps
+    if (step % 10) == 0:
+      summary, acc = sess.run([merged_summary, accuracy],
+                               feed_dict={x: mnist.test.images, y_: mnist.test.labels})
+      writer.add_summary(summary, step)
+      if (step % 100) == 0:
+        print(f'Step {step}, Accuracy: {acc:.4f}')
+
     sess.run(train_step, feed_dict={x: batch_xs, y_: batch_ys})
-  print(max_steps, sess.run(accuracy, feed_dict={x: mnist.test.images, y_: mnist.test.labels}))
+
+  # Final accuracy
+  final_acc = sess.run(accuracy, feed_dict={x: mnist.test.images, y_: mnist.test.labels})
+  print(f'Final Step {max_steps}, Accuracy: {final_acc:.4f}')
+
+  writer.close()
